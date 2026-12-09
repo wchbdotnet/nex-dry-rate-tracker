@@ -40,6 +40,7 @@ import net.runelite.client.util.Text;
 
 @PluginDescriptor(
     name = AdvancedNexPlugin.NAME,
+    internalName = "nex-dry-rate-tracker",
     description = "Nex droprate calculator with personal and team dry streaks, kill history, and unique drop logs.",
     tags = {"nex", "droprate", "drop", "rate", "calculator", "dry", "tracker", "streak", "loot"}
 )
@@ -460,11 +461,8 @@ public final class AdvancedNexPlugin extends Plugin
             List<NexKill> live = List.copyOf(kills);
             List<NexKill> imported = stats.legacy == null ? List.of() : List.copyOf(stats.legacy.entries);
             boolean loggedIn = profile != null;
-            Player local = loggedIn ? client.getLocalPlayer() : null;
-            String character = local == null ? null : local.getName();
             SwingUtilities.invokeLater(() ->
             {
-                target.setLegacyCharacter(character);
                 target.showStats(snapshot, loggedIn);
                 target.showHistory(live, imported);
             });

@@ -19,7 +19,7 @@ History is stored in RuneLite's per-account and per-game-mode configuration. The
 
 ## Import from Nex Droprate Calculator
 
-In **Details**, select **Import Nex log**. The chooser opens `.runelite/nex-droprate-calculator` or the signed-in character's folder when it contains a log. Select `nex-kills.log` to import. An older root-level `.runelite/nex-kills.log` also works if it contains the same columns and belongs to the current character. Import works on the signed-in profile and leaves the original file intact. Selecting the same full log again refreshes the import without duplicating it. Rows at or after your first live tracked kill are excluded to avoid overlaps.
+In **Details**, select **Import Nex log**. In the file picker, navigate to `.runelite/nex-droprate-calculator`, open your character's folder if present, and select `nex-kills.log`. An older root-level `.runelite/nex-kills.log` also works if it contains the same columns and belongs to the current character. Import works on the signed-in profile and leaves the original file intact. Selecting the same full log again refreshes the import without duplicating it. Rows at or after your first live tracked kill are excluded to avoid overlaps.
 
 The old log records timestamps, fight times, contribution, and average player counts. Its kills appear in **Kill history**, the **Imported kills** count in Stats, and the overall odds estimate. The card header shows the first KC observed by live tracking as soon as the client reports one. Drops, streaks, and in-game KC come from live tracking.
 

@@ -2,42 +2,15 @@ package com.advancednex;
 
 import java.io.BufferedReader;
 import java.io.StringReader;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class LegacyNexLogTest
 {
-    @Rule public final TemporaryFolder temporary = new TemporaryFolder();
-
-    @Test
-    public void chooserPrefersTheCharacterLogAndFallsBackToTheInstalledFolder() throws Exception
-    {
-        Path isolated = temporary.newFolder("isolated").toPath();
-        Path installed = temporary.newFolder("installed").toPath();
-        assertNull(LegacyNexLog.defaultDirectory(isolated, installed, "Test Player"));
-
-        Path installedFolder = Files.createDirectory(installed.resolve("nex-droprate-calculator"));
-        assertEquals(installedFolder.toString(),
-            LegacyNexLog.defaultDirectory(isolated, installed, "Test Player").toString());
-        Path character = Files.createDirectory(installedFolder.resolve("Test Player"));
-        Files.createFile(character.resolve("nex-kills.log"));
-        assertEquals(character.toString(),
-            LegacyNexLog.defaultDirectory(isolated, installed, "Test Player").toString());
-
-        Path customFolder = Files.createDirectory(isolated.resolve("nex-droprate-calculator"));
-        assertEquals(customFolder.toString(),
-            LegacyNexLog.defaultDirectory(isolated, installed, "Test Player").toString());
-    }
-
     @Test
     public void importsOfficialFormatIncludingDecimalCommaAndSkipsOverlap() throws Exception
     {

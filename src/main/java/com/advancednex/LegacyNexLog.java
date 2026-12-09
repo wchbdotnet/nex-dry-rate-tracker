@@ -2,7 +2,6 @@ package com.advancednex;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -15,12 +14,9 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.runelite.client.util.Filepath;
 
 final class LegacyNexLog
 {
-    private static final String FOLDER = "nex-droprate-calculator";
-    private static final String FILENAME = "nex-kills.log";
     private static final String HEADER = "timestamp,kill_time,contribution,avg_players";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)
         .withResolverStyle(ResolverStyle.STRICT);
@@ -38,36 +34,6 @@ final class LegacyNexLog
     String first;
     String last;
     final transient List<NexKill> entries = new ArrayList<>();
-
-    static Filepath defaultDirectory(Path clientDirectory, Path installedDirectory, String character)
-    {
-        // Only set the chooser's location. Reading a log still requires the user's selection.
-        Filepath folder = Filepath.Unchecked.getLegacyPluginDirectory(clientDirectory, FOLDER);
-        if (!folder.isDirectory() && installedDirectory != null)
-        {
-            folder = Filepath.Unchecked.getLegacyPluginDirectory(installedDirectory, FOLDER);
-        }
-        if (!folder.isDirectory())
-        {
-            return null;
-        }
-        if (character != null && !character.isBlank())
-        {
-            try
-            {
-                Filepath characterFolder = folder.joinSegment(character);
-                if (characterFolder.joinSegment(FILENAME).isFile())
-                {
-                    return characterFolder;
-                }
-            }
-            catch (IllegalArgumentException ignored)
-            {
-                // A character name may not be valid as a directory name on this platform.
-            }
-        }
-        return folder;
-    }
 
     static LegacyNexLog read(BufferedReader reader, LocalDateTime cutoff) throws IOException
     {

@@ -20,7 +20,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -36,7 +35,6 @@ import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import net.runelite.client.RuneLite;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.ColorScheme;
@@ -77,7 +75,6 @@ final class NexPanel extends PluginPanel
     private final ItemManager items;
     private List<NexKill> liveKills = List.of();
     private List<NexKill> importedKills = List.of();
-    private String legacyCharacter;
 
     NexPanel(ItemManager items, Runnable resetAction, Consumer<Filepath> importAction)
     {
@@ -205,15 +202,6 @@ final class NexPanel extends PluginPanel
             Filepath.Chooser chooser = new Filepath.Chooser().setIsOpen().setAcceptsFiles()
                 .setDialogTitle("Choose your Nex Calculator nex-kills.log")
                 .addExtensionFilter("Nex kill logs", "log", "csv");
-            String windowsHome = System.getenv("USERPROFILE");
-            Path installedDirectory = windowsHome == null || windowsHome.isBlank()
-                ? null : Path.of(windowsHome, ".runelite");
-            Filepath directory = LegacyNexLog.defaultDirectory(RuneLite.RUNELITE_DIR.toPath(),
-                installedDirectory, legacyCharacter);
-            if (directory != null)
-            {
-                chooser.setCurrentDirectory(directory);
-            }
             List<Filepath> files = chooser.showDialog(this);
             if (files != null && !files.isEmpty())
             {
@@ -221,11 +209,6 @@ final class NexPanel extends PluginPanel
             }
         });
         extra.add(importLog);
-    }
-
-    void setLegacyCharacter(String character)
-    {
-        legacyCharacter = character;
     }
 
     void showFight(FightView view)
