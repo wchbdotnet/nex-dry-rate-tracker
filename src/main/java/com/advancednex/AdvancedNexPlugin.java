@@ -41,8 +41,7 @@ import net.runelite.client.util.Text;
 @PluginDescriptor(
     name = AdvancedNexPlugin.NAME,
     description = "Nex droprate calculator with personal and team dry streaks, kill history, and unique drop logs.",
-    tags = {"nex", "droprate", "drop", "rate", "calculator", "dry", "tracker", "streak", "loot"},
-    enabledByDefault = false
+    tags = {"nex", "droprate", "drop", "rate", "calculator", "dry", "tracker", "streak", "loot"}
 )
 public final class AdvancedNexPlugin extends Plugin
 {
