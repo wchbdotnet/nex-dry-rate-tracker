@@ -1,7 +1,5 @@
 # Nex Dry Rate Tracker
 
-![Nex Dry Rate Tracker icon](icon.png)
-
 Nex Dry Rate Tracker is a RuneLite plugin for tracking personal and team dry streaks, estimating personal unique odds from observed damage, and logging the six tradeable Nex uniques.
 
 ## Using the sidebar
