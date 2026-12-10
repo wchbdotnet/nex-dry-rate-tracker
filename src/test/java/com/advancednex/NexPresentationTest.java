@@ -127,6 +127,7 @@ public class NexPresentationTest
                     }
                 });
                 NexFight fight = NexStatsTest.fight(true, true);
+                overlay.setInArena(true);
                 overlay.update(new NexPanel.FightView(fight, 150), new NexStats());
                 overlay.render(graphics);
                 Dimension size = overlay.render(graphics);
@@ -194,6 +195,7 @@ public class NexPresentationTest
                         return Appearance.MODERN;
                     }
                 });
+                overlay.setInArena(true);
                 overlay.update(new NexPanel.FightView(NexStatsTest.fight(true, true), 150), new NexStats());
                 overlay.render(graphics);
                 Dimension size = overlay.render(graphics);

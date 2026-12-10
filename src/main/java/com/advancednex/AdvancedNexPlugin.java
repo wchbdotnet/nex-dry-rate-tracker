@@ -19,6 +19,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
@@ -52,6 +53,7 @@ public final class AdvancedNexPlugin extends Plugin
     private static final Pattern KC = Pattern.compile("^Your Nex kill count is: ([\\d,]+)\\.?$");
     private static final Pattern BROADCAST = Pattern.compile("^(.+?) received a drop: (?:[\\d,]+ x )?(.+?)[.!]?$");
     private static final int LOOT_TICKS = 4;
+    private static final int NEX_ARENA_REGION = 11601;
 
     @Inject private Client client;
     @Inject private ClientThread clientThread;
@@ -132,6 +134,7 @@ public final class AdvancedNexPlugin extends Plugin
                 finish();
             }
             clearFight();
+            overlay.setInArena(false);
             overlay.update(null, null);
             overlayUntil = -1;
         }
@@ -158,6 +161,9 @@ public final class AdvancedNexPlugin extends Plugin
     public void onGameTick(GameTick ignored)
     {
         tick++;
+        Player localPlayer = client.getLocalPlayer();
+        overlay.setInArena(localPlayer != null && client.getGameState() == GameState.LOGGED_IN
+            && WorldPoint.fromLocalInstance(client, localPlayer.getLocalLocation()).getRegionID() == NEX_ARENA_REGION);
         if (overlayUntil >= 0 && tick >= overlayUntil)
         {
             overlay.update(null, null);

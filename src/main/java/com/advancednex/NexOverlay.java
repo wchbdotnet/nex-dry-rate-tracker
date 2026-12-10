@@ -19,6 +19,7 @@ final class NexOverlay extends OverlayPanel
     private static final Rectangle MODERN_PADDING = new Rectangle(4, 4, 4, 4);
     private final NexConfig config;
     private NexPanel.FightView view;
+    private boolean inArena;
     private int personalDry;
     private int teamDry;
 
@@ -27,6 +28,11 @@ final class NexOverlay extends OverlayPanel
     {
         this.config = config;
         setPosition(OverlayPosition.TOP_LEFT);
+    }
+
+    void setInArena(boolean inArena)
+    {
+        this.inArena = inArena;
     }
 
     void update(NexPanel.FightView next, NexStats stats)
@@ -43,26 +49,37 @@ final class NexOverlay extends OverlayPanel
     public Dimension render(Graphics2D graphics)
     {
         NexConfig.Display style = config.overlayDisplay();
-        if (style == NexConfig.Display.OFF || view == null || view.finished && !config.overlayAfterFight())
+        if (style == NexConfig.Display.OFF || !inArena)
         {
             return null;
         }
 
-        String odds = config.overlayRoll() ? view.roll : view.chance;
+
         Color text = config.overlayTextColor();
         boolean classic = config.overlayAppearance() == NexConfig.Appearance.CLASSIC;
         Color accent = classic ? config.overlayTitleColor() : MODERN_STREAK;
-        if (classic)
+        if (view == null || view.finished && !config.overlayAfterFight())
         {
-            renderClassic(style, odds, text, accent);
+            panelComponent.setBorder(classic ? CLASSIC_PADDING : MODERN_PADDING);
+            panelComponent.setPreferredSize(new Dimension(classic ? 162 : 139, 0));
+            panelComponent.setBackgroundColor(classic ? config.overlayBackgroundColor() : MODERN_BACKGROUND);
+            line("Nex", "Waiting for fight", classic ? accent : ColorScheme.BRAND_ORANGE, text);
         }
         else
         {
-            renderModern(style, odds, text);
-        }
-        if (!view.completeSample)
-        {
-            line("Partial fight", "", accent, accent);
+            String odds = config.overlayRoll() ? view.roll : view.chance;
+            if (classic)
+            {
+                renderClassic(style, odds, text, accent);
+            }
+            else
+            {
+                renderModern(style, odds, text);
+            }
+            if (!view.completeSample)
+            {
+                line("Partial fight", "", accent, accent);
+            }
         }
         if (config.overlayStreaks())
         {
