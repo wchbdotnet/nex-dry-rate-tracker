@@ -3,15 +3,22 @@ package com.advancednex;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GridLayout;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 
 final class NexHistoryView
@@ -20,7 +27,8 @@ final class NexHistoryView
     {
     }
 
-    static void open(Component parent, List<NexKill> live, List<NexKill> imported)
+    static void open(Component parent, List<NexKill> live, List<NexKill> imported,
+        BiConsumer<NexKill, NexFight.Drop> correctDrop)
     {
         String[] columns = {"When", "KC", "Size", "Contribution", "Any unique"};
         AbstractTableModel model = new AbstractTableModel()
@@ -60,11 +68,16 @@ final class NexHistoryView
         JScrollPane listing = new JScrollPane(table);
         listing.setPreferredSize(new Dimension(510, 228));
         JTextArea detail = text();
+        JButton correct = new JButton("Correct drop");
+        correct.setEnabled(false);
+        correct.setToolTipText("Add a missed unique to a live tracked kill");
         table.getSelectionModel().addListSelectionListener(event ->
         {
             if (!event.getValueIsAdjusting() && table.getSelectedRow() >= 0)
             {
-                detail.setText(describe(killAt(live, imported, table.getSelectedRow())));
+                NexKill selected = killAt(live, imported, table.getSelectedRow());
+                correct.setEnabled(!selected.imported);
+                detail.setText(describe(selected));
                 detail.setCaretPosition(0);
             }
         });
@@ -73,9 +86,54 @@ final class NexHistoryView
         dialog.add(listing, BorderLayout.CENTER);
         JScrollPane details = new JScrollPane(detail);
         details.setPreferredSize(new Dimension(510, 178));
-        dialog.add(details, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout(0, 6));
+        footer.add(details, BorderLayout.CENTER);
+        footer.add(correct, BorderLayout.SOUTH);
+        dialog.add(footer, BorderLayout.SOUTH);
+        correct.addActionListener(event ->
+        {
+            NexKill selected = killAt(live, imported, table.getSelectedRow());
+            NexFight.Drop drop = promptForDrop(dialog, selected);
+            if (drop != null)
+            {
+                SwingUtilities.getWindowAncestor(dialog).dispose();
+                correctDrop.accept(selected, drop);
+            }
+        });
         table.setRowSelectionInterval(0, 0);
         JOptionPane.showMessageDialog(parent, dialog, "Nex kill history", JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private static NexFight.Drop promptForDrop(Component parent, NexKill kill)
+    {
+        NexUnique[] uniques = NexUnique.values();
+        JComboBox<String> item = new JComboBox<>(Arrays.stream(uniques).map(unique -> unique.label).toArray(String[]::new));
+        JComboBox<String> owner = new JComboBox<>(new String[] {"Me", "Teammate"});
+        JTextField teammate = new JTextField(15);
+        teammate.setEnabled(false);
+        owner.addActionListener(event -> teammate.setEnabled(owner.getSelectedIndex() == 1));
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 6));
+        form.add(new JLabel("Unique"));
+        form.add(item);
+        form.add(new JLabel("Recipient"));
+        form.add(owner);
+        form.add(new JLabel("Teammate name"));
+        form.add(teammate);
+        String title = "Correct drop · " + (kill.kc > 0 ? "KC " + kill.kc : kill.timestamp);
+        while (JOptionPane.showConfirmDialog(parent, form, title, JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION)
+        {
+            boolean personal = owner.getSelectedIndex() == 0;
+            String recipient = personal ? "You" : teammate.getText().strip();
+            if (!recipient.isEmpty())
+            {
+                return new NexFight.Drop(uniques[item.getSelectedIndex()], personal, recipient);
+            }
+            JOptionPane.showMessageDialog(parent, "Enter the name of the teammate who received the drop.",
+                title, JOptionPane.WARNING_MESSAGE);
+        }
+        return null;
     }
 
     static void openKill(Component parent, NexKill kill)

@@ -32,6 +32,18 @@ final class NexStats
     final Map<NexUnique, Integer> seen = new EnumMap<>(NexUnique.class);
     final List<Recent> recent = new ArrayList<>();
 
+    static NexStats replay(List<NexKill> kills, LegacyNexLog legacy)
+    {
+        NexStats stats = new NexStats();
+        stats.legacy = legacy;
+        stats.firstLive = kills.isEmpty() ? null : kills.get(0).timestamp;
+        for (NexKill kill : kills)
+        {
+            stats.record(kill);
+        }
+        return stats;
+    }
+
     void record(NexKill fight)
     {
         kills++;

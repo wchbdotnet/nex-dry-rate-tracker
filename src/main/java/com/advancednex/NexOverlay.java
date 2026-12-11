@@ -40,9 +40,14 @@ final class NexOverlay extends OverlayPanel
         view = next;
         if (stats != null)
         {
-            personalDry = stats.personalDry;
-            teamDry = stats.teamDry;
+            updateStreaks(stats);
         }
+    }
+
+    void updateStreaks(NexStats stats)
+    {
+        personalDry = stats.personalDry;
+        teamDry = stats.teamDry;
     }
 
     @Override

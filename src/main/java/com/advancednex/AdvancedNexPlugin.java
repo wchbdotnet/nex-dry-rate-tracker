@@ -30,6 +30,7 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
@@ -51,7 +52,7 @@ public final class AdvancedNexPlugin extends Plugin
     private static final String START = "Nex|Fill my soul with smoke!";
     private static final String LOOT_PREFIX = "Nex dropped:";
     private static final Pattern KC = Pattern.compile("^Your Nex kill count is: ([\\d,]+)\\.?$");
-    private static final Pattern BROADCAST = Pattern.compile("^(.+?) received a drop: (?:[\\d,]+ x )?(.+?)[.!]?$");
+    private static final Pattern BROADCAST = Pattern.compile("^(.+?) (?:has )?received a drop: (?:[\\d,]+ x )?(.+?)[.!]?$");
     private static final int LOOT_TICKS = 4;
     private static final int NEX_ARENA_REGION = 11601;
 
@@ -85,7 +86,8 @@ public final class AdvancedNexPlugin extends Plugin
     {
         history = new NexHistory(config, gson);
         NexPanel opened = new NexPanel(items, () -> clientThread.invoke(this::reset),
-            path -> clientThread.invoke(() -> importHistory(path)));
+            path -> clientThread.invoke(() -> importHistory(path)),
+            (kill, drop) -> clientThread.invoke(() -> correctDrop(kill, drop)));
         panel = opened;
         navigation = NavigationButton.builder()
             .tooltip(NAME)
@@ -280,44 +282,75 @@ public final class AdvancedNexPlugin extends Plugin
             announcedStart = tick + 4;
             return;
         }
-        if (fight == null || event.getType() != ChatMessageType.GAMEMESSAGE
-            && event.getType() != ChatMessageType.SPAM)
+        if (fight != null)
+        {
+            Player local = client.getLocalPlayer();
+            recordFightMessage(fight, event.getType(), message, local == null ? null : local.getName());
+        }
+    }
+
+    @Subscribe
+    public void onServerNpcLoot(ServerNpcLoot event)
+    {
+        if (fight == null || event.getComposition() == null
+            || !(activeNex(event.getComposition().getId()) || event.getComposition().getId() == NpcID.NEX_DYING))
         {
             return;
         }
-        if ("You were the MVP for this fight!".equals(message))
+
+        fight.eligible = true;
+        event.getItems().forEach(stack ->
         {
-            fight.mvp = true;
-        }
-        else if (message.startsWith(LOOT_PREFIX))
-        {
-            fight.eligible = true;
-            for (String drop : message.substring(LOOT_PREFIX.length()).split(", (?=\\D|\\d+[ ,])"))
+            NexUnique item = NexUnique.fromId(stack.getId());
+            if (item != null)
             {
-                acceptDrop(drop.replaceFirst("^[\\d,]+ x ", "").replaceFirst("[.!]$", ""), "", true);
+                fight.drop(item, "", true);
             }
-        }
-        else
+        });
+    }
+
+    static void recordFightMessage(NexFight fight, ChatMessageType type, String message, String localName)
+    {
+        if (type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM)
         {
+            if ("You were the MVP for this fight!".equals(message))
+            {
+                fight.mvp = true;
+                return;
+            }
+            if (message.startsWith(LOOT_PREFIX))
+            {
+                fight.eligible = true;
+                for (String drop : message.substring(LOOT_PREFIX.length()).trim().split(", (?=\\D|\\d+[ ,])"))
+                {
+                    acceptDrop(fight, drop.replaceFirst("^[\\d,]+ x ", "").replaceFirst("[.!]$", ""), "", true);
+                }
+                return;
+            }
             Matcher kc = KC.matcher(message);
-            Matcher broadcast = BROADCAST.matcher(message);
             if (kc.matches())
             {
                 fight.kc = Integer.parseInt(kc.group(1).replace(",", ""));
                 fight.eligible = true;
+                return;
             }
-            else if (broadcast.matches())
-            {
-                Player local = client.getLocalPlayer();
-                String recipient = broadcast.group(1).trim();
-                boolean own = recipient.equalsIgnoreCase("you") || local != null && recipient.equalsIgnoreCase(
-                    Text.standardize(local.getName()));
-                acceptDrop(broadcast.group(2), recipient, own);
-            }
+        }
+        else if (type != ChatMessageType.FRIENDSCHATNOTIFICATION)
+        {
+            return;
+        }
+
+        Matcher broadcast = BROADCAST.matcher(message);
+        if (broadcast.matches())
+        {
+            String recipient = broadcast.group(1).trim();
+            boolean own = recipient.equalsIgnoreCase("you")
+                || localName != null && Text.standardize(recipient).equals(Text.standardize(localName));
+            acceptDrop(fight, broadcast.group(2), recipient, own);
         }
     }
 
-    private void acceptDrop(String name, String recipient, boolean own)
+    private static void acceptDrop(NexFight fight, String name, String recipient, boolean own)
     {
         NexUnique item = NexUnique.fromDrop(name);
         if (item != null)
@@ -347,12 +380,7 @@ public final class AdvancedNexPlugin extends Plugin
         if (profile != null)
         {
             kills = history.live();
-            for (NexKill kill : kills)
-            {
-                stats.record(kill);
-            }
-            stats.firstLive = kills.isEmpty() ? null : kills.get(0).timestamp;
-            stats.legacy = LegacyNexLog.fromEntries(history.legacy());
+            stats = NexStats.replay(kills, LegacyNexLog.fromEntries(history.legacy()));
         }
         publishStats();
         publishFight();
@@ -389,6 +417,34 @@ public final class AdvancedNexPlugin extends Plugin
         history.reset();
         publishStats();
         publishFight();
+    }
+
+    private void correctDrop(NexKill selected, NexFight.Drop drop)
+    {
+        NexPanel target = panel;
+        if (target == null || profile == null || !profile.equals(config.getRSProfileKey()))
+        {
+            return;
+        }
+
+        int index = kills.indexOf(selected);
+        if (index < 0)
+        {
+            SwingUtilities.invokeLater(() -> target.showHistoryResult("This kill changed. Reopen Kill history and select it again."));
+            return;
+        }
+
+        NexKill corrected = selected.withDrop(drop);
+        if (corrected == selected)
+        {
+            SwingUtilities.invokeLater(() -> target.showHistoryResult("This drop is already recorded for that kill."));
+            return;
+        }
+        history.replaceLiveKill(kills, index, corrected);
+        kills.set(index, corrected);
+        stats = NexStats.replay(kills, stats.legacy);
+        overlay.updateStreaks(stats);
+        publishStats();
     }
 
     private void importHistory(Filepath path)

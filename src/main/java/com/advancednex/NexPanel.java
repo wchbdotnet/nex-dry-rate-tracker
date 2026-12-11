@@ -22,6 +22,7 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -76,7 +77,8 @@ final class NexPanel extends PluginPanel
     private List<NexKill> liveKills = List.of();
     private List<NexKill> importedKills = List.of();
 
-    NexPanel(ItemManager items, Runnable resetAction, Consumer<Filepath> importAction)
+    NexPanel(ItemManager items, Runnable resetAction, Consumer<Filepath> importAction,
+        BiConsumer<NexKill, NexFight.Drop> correctDrop)
     {
         this.items = items;
         setBackground(TILE);
@@ -108,7 +110,7 @@ final class NexPanel extends PluginPanel
             revalidate();
             repaint();
         });
-        history.addActionListener(event -> NexHistoryView.open(this, liveKills, importedKills));
+        history.addActionListener(event -> NexHistoryView.open(this, liveKills, importedKills, correctDrop));
         history.setEnabled(false);
         reset.addActionListener(event ->
         {
@@ -409,6 +411,11 @@ final class NexPanel extends PluginPanel
         liveKills = live;
         importedKills = imported;
         history.setEnabled(!live.isEmpty() || !imported.isEmpty());
+    }
+
+    void showHistoryResult(String result)
+    {
+        JOptionPane.showMessageDialog(this, result, "Correct Nex drop", JOptionPane.INFORMATION_MESSAGE);
     }
 
     void showImportResult(String result)

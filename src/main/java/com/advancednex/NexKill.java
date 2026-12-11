@@ -53,6 +53,39 @@ final class NexKill
         drops = List.of();
     }
 
+    NexKill withDrop(NexFight.Drop drop)
+    {
+        for (NexFight.Drop existing : drops)
+        {
+            if (existing.item == drop.item && existing.personal == drop.personal
+                && (drop.personal || existing.recipient.equalsIgnoreCase(drop.recipient)))
+            {
+                return this;
+            }
+        }
+        return new NexKill(this, drop);
+    }
+
+    private NexKill(NexKill kill, NexFight.Drop drop)
+    {
+        timestamp = kill.timestamp;
+        kc = kill.kc;
+        startingPlayers = kill.startingPlayers;
+        players = kill.players;
+        damage = kill.damage;
+        teamDamage = kill.teamDamage;
+        share = kill.share;
+        seconds = kill.seconds;
+        fullSample = kill.fullSample;
+        eligible = kill.eligible || drop.personal;
+        estimated = fullSample && eligible;
+        mvp = kill.mvp;
+        imported = kill.imported;
+        roll = estimated ? NexOdds.roll(share, mvp) : 0;
+        drops = new ArrayList<>(kill.drops);
+        drops.add(drop);
+    }
+
     double probability()
     {
         return NexOdds.chance(roll);

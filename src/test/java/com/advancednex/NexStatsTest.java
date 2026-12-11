@@ -1,6 +1,7 @@
 package com.advancednex;
 
 import com.google.gson.Gson;
+import net.runelite.api.ChatMessageType;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
@@ -25,10 +26,18 @@ public class NexStatsTest
         NexStats stats = new NexStats();
         stats.record(new NexKill(fight(true, true)));
         NexFight drop = fight(true, true);
-        drop.drop(NexUnique.HELM, "you", true);
-        drop.drop(NexUnique.HELM, "", true);
-        drop.drop(NexUnique.HELM, "player a", false);
-        drop.drop(NexUnique.HELM, "player b", false);
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.FRIENDSCHATNOTIFICATION,
+            "Test Player has received a drop: Torva full helm (damaged).", "test player");
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.GAMEMESSAGE,
+            "Nex dropped: 1 x Torva full helm (damaged), 2,000 x Coins.", "test player");
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.FRIENDSCHATNOTIFICATION,
+            "player a has received a drop: Torva full helm.", "test player");
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.SPAM,
+            "player b received a drop: 1 x Torva full helm.", "test player");
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.PUBLICCHAT,
+            "player c has received a drop: Torva full helm.", "test player");
+        AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.GAMEMESSAGE,
+            "Your Nex kill count is: 4,398.", "test player");
         stats.record(new NexKill(drop));
 
         assertEquals(2, stats.kills);
@@ -39,6 +48,7 @@ public class NexStatsTest
         assertEquals(1, (int) stats.personal.get(NexUnique.HELM));
         assertEquals(2, (int) stats.seen.get(NexUnique.HELM));
         assertEquals(3, stats.recent.size());
+        assertEquals(4398, stats.recent.get(0).kc);
         assertEquals(1, stats.recent.get(0).dry);
     }
 
@@ -50,7 +60,8 @@ public class NexStatsTest
         stats.record(new NexKill(fight(true, false)));
         stats.record(new NexKill(fight(false, true)));
         NexFight teamDrop = fight(true, true);
-        teamDrop.drop(NexUnique.HILT, "teammate", false);
+        AdvancedNexPlugin.recordFightMessage(teamDrop, ChatMessageType.FRIENDSCHATNOTIFICATION,
+            "teammate has received a drop: Ancient hilt.", "test player");
         stats.record(new NexKill(teamDrop));
 
         assertEquals(4, stats.kills);
@@ -59,6 +70,37 @@ public class NexStatsTest
         assertEquals(3, stats.longestTeam);
         assertEquals(3, stats.samples);
         assertEquals(Math.pow(1 - 1.0 / 215, 2), Math.exp(stats.dryLog), 1e-12);
+    }
+
+    @Test
+    public void backdatesCorrectionsAndReplaysStreaksAfterReload()
+    {
+        NexFight historical = fight(true, true);
+        historical.kc = 100;
+        NexKill kill = new NexKill(historical);
+        NexKill dry = new NexKill(fight(true, true));
+        NexFight.Drop teammate = new NexFight.Drop(NexUnique.VAMBRACES, false, "Teammate");
+
+        NexKill corrected = kill.withDrop(teammate);
+        org.junit.Assert.assertSame(corrected, corrected.withDrop(teammate));
+        Gson gson = new Gson();
+        NexKill reloaded = gson.fromJson(gson.toJson(corrected), NexKill.class);
+        NexStats stats = NexStats.replay(java.util.List.of(dry, reloaded, dry), null);
+        assertEquals(3, stats.personalDry);
+        assertEquals(1, stats.teamDry);
+        assertEquals(100, stats.recent.get(0).kc);
+        assertEquals(1, stats.recent.get(0).dry);
+
+        corrected = reloaded.withDrop(new NexFight.Drop(NexUnique.HORN, true, "You"));
+        stats = NexStats.replay(java.util.List.of(dry, corrected, dry), null);
+        assertEquals(1, stats.personalDry);
+        assertEquals(1, stats.teamDry);
+        assertEquals(1, stats.longestPersonal);
+        assertEquals(1, stats.longestTeam);
+        assertEquals(1, (int) stats.personal.get(NexUnique.HORN));
+        assertEquals(1, (int) stats.seen.get(NexUnique.VAMBRACES));
+        assertEquals(3, stats.overallSamples());
+        assertEquals(kill.timestamp, corrected.timestamp);
     }
 
     @Test

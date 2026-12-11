@@ -69,7 +69,7 @@ public class NexPresentationTest
         SwingUtilities.invokeAndWait(() ->
         {
             FlatDarkLaf.setup();
-            NexPanel panel = new NexPanel(null, () -> { }, path -> { });
+            NexPanel panel = new NexPanel(null, () -> { }, path -> { }, (kill, drop) -> { });
             NexStats stats = new NexStats();
             NexKill imported = new NexKill("2026-12-01 10:00:00", 120, 0.1, 10);
             stats.legacy = LegacyNexLog.fromEntries(List.of(imported));

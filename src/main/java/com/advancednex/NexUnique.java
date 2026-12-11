@@ -23,6 +23,18 @@ enum NexUnique
         this.weight = weight / 12.0;
     }
 
+    static NexUnique fromId(int id)
+    {
+        for (NexUnique item : values())
+        {
+            if (item.id == id)
+            {
+                return item;
+            }
+        }
+        return null;
+    }
+
     static NexUnique fromDrop(String text)
     {
         String name = text.trim().toLowerCase(Locale.ROOT);

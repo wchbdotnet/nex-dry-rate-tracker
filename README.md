@@ -17,6 +17,10 @@ Under **Details**, the hourly projection adds the original calculator's 61-tick 
 
 History is stored in RuneLite's per-account and per-game-mode configuration. The plugin makes no network requests of its own.
 
+## Correct a missed unique
+
+Open **Kill history**, select the live-tracked kill by KC, then choose **Correct drop**. Pick the item and whether it was yours or a teammate's. The saved correction updates the unique log and rebuilds both dry streaks. Imported rows have no recorded KC or drop data.
+
 ## Import from Nex Droprate Calculator
 
 In **Details**, select **Import Nex log**. In the file picker, navigate to `.runelite/nex-droprate-calculator`, open your character's folder if present, and select `nex-kills.log`. An older root-level `.runelite/nex-kills.log` also works if it contains the same columns and belongs to the current character. Import works on the signed-in profile and leaves the original file intact. Selecting the same full log again refreshes the import without duplicating it. Rows at or after your first live tracked kill are excluded to avoid overlaps.

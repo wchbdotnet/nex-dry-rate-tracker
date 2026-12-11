@@ -41,6 +41,15 @@ final class NexHistory
         put(LIVE + index, chunk);
     }
 
+    void replaceLiveKill(List<NexKill> kills, int index, NexKill corrected)
+    {
+        int chunkIndex = index / CHUNK_SIZE;
+        int from = chunkIndex * CHUNK_SIZE;
+        List<NexKill> chunk = new ArrayList<>(kills.subList(from, Math.min(from + CHUNK_SIZE, kills.size())));
+        chunk.set(index - from, corrected);
+        put(LIVE + chunkIndex, chunk);
+    }
+
     void replaceLegacy(List<NexKill> kills)
     {
         boolean previous = legacySlot();
