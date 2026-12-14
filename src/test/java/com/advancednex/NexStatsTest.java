@@ -27,7 +27,7 @@ public class NexStatsTest
         stats.record(new NexKill(fight(true, true)));
         NexFight drop = fight(true, true);
         AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.FRIENDSCHATNOTIFICATION,
-            "Test Player has received a drop: Torva full helm (damaged).", "test player");
+            "Test Player has received a drop: Torva full helm (damaged) (Nex).", "test player");
         AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.GAMEMESSAGE,
             "Nex dropped: 1 x Torva full helm (damaged), 2,000 x Coins.", "test player");
         AdvancedNexPlugin.recordFightMessage(drop, ChatMessageType.FRIENDSCHATNOTIFICATION,
@@ -61,9 +61,11 @@ public class NexStatsTest
         stats.record(new NexKill(fight(false, true)));
         NexFight teamDrop = fight(true, true);
         AdvancedNexPlugin.recordFightMessage(teamDrop, ChatMessageType.FRIENDSCHATNOTIFICATION,
-            "teammate has received a drop: Ancient hilt.", "test player");
+            "Teammate received a drop: Nihil horn (Nex)", "test player");
         stats.record(new NexKill(teamDrop));
 
+        assertEquals(1, (int) stats.seen.get(NexUnique.HORN));
+        assertEquals("Teammate", stats.recent.get(0).recipient);
         assertEquals(4, stats.kills);
         assertEquals(3, stats.personalDry);
         assertEquals(0, stats.teamDry);

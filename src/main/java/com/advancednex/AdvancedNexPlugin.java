@@ -52,7 +52,7 @@ public final class AdvancedNexPlugin extends Plugin
     private static final String START = "Nex|Fill my soul with smoke!";
     private static final String LOOT_PREFIX = "Nex dropped:";
     private static final Pattern KC = Pattern.compile("^Your Nex kill count is: ([\\d,]+)\\.?$");
-    private static final Pattern BROADCAST = Pattern.compile("^(.+?) (?:has )?received a drop: (?:[\\d,]+ x )?(.+?)[.!]?$");
+    private static final Pattern BROADCAST = Pattern.compile("^(.+?) (?:has )?received a drop: (?:[\\d,]+ x )?(.+?)(?: \\(Nex\\))?[.!]?$");
     private static final int LOOT_TICKS = 4;
     private static final int NEX_ARENA_REGION = 11601;
 
